@@ -3,9 +3,11 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MAX_LENGTH } from "@/config/limits";
 import { GOALS, goalLabel } from "@/features/barkada/lib/barkada-rank";
 import { SEMESTER_TERMS, generateSchoolYears } from "@/features/semesters/lib/semesters";
 import { OptionChips } from "@/features/share/components/option-chips";
+import { typingText } from "@/lib/sanitize";
 import type { BarkadaGoal } from "@/types";
 
 export interface ChallengeValues {
@@ -38,9 +40,9 @@ export function ChallengeFields({ values, onChange }: ChallengeFieldsProps) {
         <Input
           id="barkada-name"
           value={values.name}
-          maxLength={30}
+          maxLength={MAX_LENGTH.barkadaName}
           placeholder="e.g. Block A Squad"
-          onChange={(e) => onChange({ name: e.target.value })}
+          onChange={(e) => onChange({ name: typingText(e.target.value, MAX_LENGTH.barkadaName) })}
         />
       </div>
       <div className="grid grid-cols-2 gap-3">

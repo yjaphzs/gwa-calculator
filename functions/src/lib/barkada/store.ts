@@ -8,6 +8,7 @@ import {
 } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
+import { wellFormedSemesters } from "../gwa-input";
 import { nextOwner } from "./owner";
 import type { BarkadaDoc, StoredSemester } from "./types";
 import { CODE_ALPHABET, CODE_LENGTH } from "./validate";
@@ -42,11 +43,13 @@ export async function uniqueCode(): Promise<string> {
   throw new HttpsError("internal", "Couldn't make an invite code. Try again.");
 }
 
-/** The user's saved semesters (where every barkada entry comes from). */
+/**
+ * The user's saved semesters (where every barkada entry comes from), with only
+ * their well-formed subjects, so a modified client can't fake an honor.
+ */
 export async function semestersOf(uid: string): Promise<StoredSemester[]> {
   const snap = await getFirestore().doc(`users/${uid}/calculator/state`).get();
-  const semesters = snap.data()?.semesters;
-  return Array.isArray(semesters) ? semesters : [];
+  return wellFormedSemesters(snap.data()?.semesters);
 }
 
 /** Takes a member out of a group, handing it on or deleting it when they were the last one. */

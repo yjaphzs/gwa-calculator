@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { MAX_LENGTH } from "@/config/limits";
 import { updateProfile, type User } from "@/lib/firebase/auth";
 import { getAuthErrorMessage } from "@/lib/firebase/errors";
 import { updateUserProfile } from "@/lib/firebase/firestore";
+import { cleanText, typingText } from "@/lib/sanitize";
 
 interface DisplayNameFieldProps {
   user: User;
@@ -21,10 +23,10 @@ interface DisplayNameFieldProps {
 /** Display name input, saved to both Firebase Auth and the profile doc. */
 export function DisplayNameField({ user, value, onChange }: DisplayNameFieldProps) {
   const [saving, setSaving] = useState(false);
-  const unchanged = value.trim() === (user.displayName ?? "");
+  const name = cleanText(value, MAX_LENGTH.displayName);
+  const unchanged = name === (user.displayName ?? "");
 
   async function handleSave() {
-    const name = value.trim();
     setSaving(true);
     try {
       await updateProfile(user, { displayName: name || null });
@@ -44,7 +46,8 @@ export function DisplayNameField({ user, value, onChange }: DisplayNameFieldProp
         <Input
           id="display-name"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(typingText(e.target.value, MAX_LENGTH.displayName))}
+          maxLength={MAX_LENGTH.displayName}
           placeholder="Your name"
           disabled={saving}
         />

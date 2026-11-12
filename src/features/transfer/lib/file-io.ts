@@ -1,3 +1,5 @@
+import { IMPORT_LIMITS } from "@/config/limits";
+
 /** Trigger a browser download of `data` as pretty-printed JSON. */
 export function downloadJson(data: unknown, filename: string): void {
   downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), filename);
@@ -33,4 +35,19 @@ export function pickJsonFile(onFile: (file: File) => void): void {
   // Keep element in DOM until after onchange fires
   document.body.appendChild(input);
   input.click();
+}
+
+/**
+ * Read a picked backup as JSON. A real backup is far below 5 MB, so a larger
+ * file is refused before it's read. Throws a message safe to show the user.
+ */
+export async function readJsonFile(file: File): Promise<unknown> {
+  if (file.size > IMPORT_LIMITS.fileBytes) {
+    throw new Error("The file is too large. Backups are under 5 MB.");
+  }
+  try {
+    return JSON.parse(await file.text());
+  } catch {
+    throw new Error("The file isn't a valid backup.");
+  }
 }

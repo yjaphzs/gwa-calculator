@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { MAX_LENGTH } from "@/config/limits";
 import {
   STATUS_OPTIONS,
   isMark,
@@ -22,17 +23,23 @@ import {
   type SubjectStatus,
 } from "@/features/calculator/lib/subject-status";
 import { GRADE_OPTIONS, UNIT_OPTIONS } from "@/lib/academic";
+import { cleanText, typingText } from "@/lib/sanitize";
 import type { Subject } from "@/types";
 
 const STATUSES = STATUS_OPTIONS.map((o) => o.value) as [SubjectStatus, ...SubjectStatus[]];
+// The selects' exact option values; anything else (a tampered value) can't save.
+const GRADE_VALUES = GRADE_OPTIONS.map((g) => g.toFixed(2)) as [string, ...string[]];
+const UNIT_VALUES = UNIT_OPTIONS.map(String) as [string, ...string[]];
 
 const subjectFormSchema = z
   .object({
-    code: z.string().trim().max(30, "Keep the code to 30 characters or fewer."),
-    title: z.string().trim().max(120, "Keep the title to 120 characters or fewer."),
+    code: z.string().transform((v) => cleanText(v, MAX_LENGTH.code)),
+    title: z.string().transform((v) => cleanText(v, MAX_LENGTH.title)),
     status: z.enum(STATUSES),
-    grade: z.string().optional(),
-    units: z.string({ message: "Units are required." }),
+    grade: z.enum(GRADE_VALUES, { message: "Choose a grade from the list." }).optional(),
+    units: z.enum(UNIT_VALUES, {
+      error: (issue) => (issue.input === undefined ? "Units are required." : "Choose units from the list."),
+    }),
   })
   .refine((v) => isMark(v.status) || !!v.grade, { message: "Grade is required.", path: ["grade"] });
 
@@ -106,7 +113,13 @@ export function SubjectForm({ ref, subject, subjects, onSubmit, onDirtyChange }:
             <FormItem className="flex-1">
               <FormLabel>Course Code</FormLabel>
               <FormControl>
-                <Input placeholder={codeFallback} autoComplete="off" {...field} />
+                <Input
+                  placeholder={codeFallback}
+                  autoComplete="off"
+                  maxLength={MAX_LENGTH.code}
+                  {...field}
+                  onChange={(e) => field.onChange(typingText(e.target.value, MAX_LENGTH.code))}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -119,7 +132,13 @@ export function SubjectForm({ ref, subject, subjects, onSubmit, onDirtyChange }:
             <FormItem className="flex-1">
               <FormLabel>Course Title</FormLabel>
               <FormControl>
-                <Input placeholder={titleFallback} autoComplete="off" {...field} />
+                <Input
+                  placeholder={titleFallback}
+                  autoComplete="off"
+                  maxLength={MAX_LENGTH.title}
+                  {...field}
+                  onChange={(e) => field.onChange(typingText(e.target.value, MAX_LENGTH.title))}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

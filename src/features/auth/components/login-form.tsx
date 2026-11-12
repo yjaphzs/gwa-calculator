@@ -14,13 +14,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { AuthFormHeader } from "@/features/auth/components/shared/auth-form-header";
 import { FormRootError } from "@/features/auth/components/shared/form-root-error";
 import { GoogleSignInButton } from "@/features/auth/components/shared/google-sign-in-button";
+import { MAX_LENGTH } from "@/config/limits";
 import { useRedirectParam } from "@/features/auth/hooks/use-redirect-param";
+import { emailField } from "@/features/auth/lib/auth-schemas";
 import { withRedirect } from "@/features/auth/lib/redirect";
 import { signIn, signInWithGoogle } from "@/lib/firebase/auth";
 import { getAuthErrorMessage } from "@/lib/firebase/errors";
 
+// The password has no cap here, so an older, longer password still signs in.
 const loginSchema = z.object({
-  email: z.string().min(1, "Email is required.").email("Enter a valid email address."),
+  email: emailField,
   password: z.string().min(1, "Password is required."),
 });
 type LoginSchema = z.infer<typeof loginSchema>;
@@ -71,6 +74,7 @@ export function LoginForm() {
             placeholder="email@example.com"
             aria-invalid={!!errors.email}
             autoComplete="email"
+            maxLength={MAX_LENGTH.email}
             disabled={busy}
             {...register("email")}
           />

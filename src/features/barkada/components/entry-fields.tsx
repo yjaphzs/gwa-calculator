@@ -4,7 +4,9 @@ import { CheckIcon, XIcon } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MAX_LENGTH } from "@/config/limits";
 import { OptionChips } from "@/features/share/components/option-chips";
+import { typingText } from "@/lib/sanitize";
 import type { GwaShown } from "@/types";
 
 const GWA_OPTIONS: { value: GwaShown; label: string; hint: string }[] = [
@@ -35,10 +37,10 @@ export function NicknameField({ value, onChange }: { value: string; onChange: (v
       <Input
         id="barkada-nickname"
         value={value}
-        maxLength={24}
+        maxLength={MAX_LENGTH.nickname}
         autoComplete="nickname"
         placeholder="e.g. Jan"
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(typingText(e.target.value, MAX_LENGTH.nickname))}
       />
     </div>
   );

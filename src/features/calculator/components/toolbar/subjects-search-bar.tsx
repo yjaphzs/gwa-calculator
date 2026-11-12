@@ -9,6 +9,7 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { MAX_LENGTH } from "@/config/limits";
 import {
   Select,
   SelectContent,
@@ -52,6 +53,7 @@ export function SubjectsSearchBar({ filter, searchInputRef, trailing }: Subjects
           ref={searchInputRef}
           placeholder="Search subjects..."
           aria-label="Search subjects"
+          maxLength={MAX_LENGTH.search}
           value={filter.search}
           onChange={(e) => filter.setSearch(e.target.value)}
         />

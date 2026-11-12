@@ -11,8 +11,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { MAX_LENGTH } from "@/config/limits";
 import type { ExampleRow as Row } from "@/features/guide/hooks/use-example-rows";
 import { GRADE_OPTIONS, UNIT_OPTIONS } from "@/lib/academic";
+import { typingText } from "@/lib/sanitize";
 
 interface ExampleRowProps {
   row: Row;
@@ -30,7 +32,8 @@ export function ExampleRow({ row, index, onChange, onRemove, canRemove }: Exampl
     <div className="grid grid-cols-[1fr_1fr_auto_auto] items-center gap-2 border-b py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_5.5rem_2.25rem]">
       <Input
         value={row.title}
-        onChange={(e) => onChange(row.id, { title: e.target.value })}
+        onChange={(e) => onChange(row.id, { title: typingText(e.target.value, MAX_LENGTH.guideTitle) })}
+        maxLength={MAX_LENGTH.guideTitle}
         aria-label={`Subject ${index + 1} name`}
         className="col-span-4 sm:col-span-1"
       />

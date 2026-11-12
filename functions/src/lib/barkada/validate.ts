@@ -1,3 +1,4 @@
+import { cleanText } from "../clean-text";
 import { normalizeTerm, type NormalizedTerm } from "../term";
 import {
   BARKADA_GOALS,
@@ -22,12 +23,7 @@ export class InputError extends Error {}
 
 const invalid = (message: string) => new InputError(message);
 
-/** Trimmed text with control characters removed and runs of spaces collapsed. */
-function cleanText(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
-}
-
+/** Cleaned text (see clean-text.ts) that must be `min`–`max` characters; too long is refused, not cut. */
 function boundedText(value: unknown, min: number, max: number, what: string): string {
   const text = cleanText(value);
   if (text.length < min || text.length > max) {

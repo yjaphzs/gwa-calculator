@@ -7,11 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { CODENAME_MAX, CODENAME_RE, typingCodename } from "@/features/account/lib/codename";
 import { setLeaderboardHandle } from "@/lib/firebase/callable";
 import { getCallableErrorMessage } from "@/lib/firebase/errors";
-
-// Must match the server's validation in functions/src/lib/leaderboard.ts.
-const CODENAME_RE = /^[a-z0-9_]{3,20}$/;
 
 interface CodenameFieldProps {
   /** The stored handle (auto-generated or chosen), if any. */
@@ -53,9 +51,9 @@ export function CodenameField({ handle, verified }: CodenameFieldProps) {
         <Input
           id="codename"
           value={codename}
-          onChange={(e) => setCodename(e.target.value)}
+          onChange={(e) => setCodename(typingCodename(e.target.value))}
           placeholder="e.g. silent_scholar"
-          maxLength={20}
+          maxLength={CODENAME_MAX}
           autoComplete="off"
           disabled={saving || !verified}
         />

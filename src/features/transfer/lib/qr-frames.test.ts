@@ -55,6 +55,15 @@ describe("QR transfer frames", () => {
     expect(parseTransferFrame("https://example.com")).toBeNull();
   });
 
+  it("rejects chunks outside 1 ≤ index ≤ total ≤ 500", () => {
+    expect(parseTransferFrame("GC:1/2:abc")).toEqual({ kind: "chunk", index: 1, total: 2, data: "abc" });
+    expect(parseTransferFrame("GC:500/500:abc")).not.toBeNull();
+    expect(parseTransferFrame("GC:0/2:abc")).toBeNull();
+    expect(parseTransferFrame("GC:3/2:abc")).toBeNull();
+    expect(parseTransferFrame("GC:1/501:abc")).toBeNull();
+    expect(parseTransferFrame("GC:1/99999999999:abc")).toBeNull();
+  });
+
   it("throws on corrupt payloads", () => {
     expect(() => decodeTransferPayload("not-lz-data")).toThrow();
   });
@@ -62,6 +71,13 @@ describe("QR transfer frames", () => {
   it("validates decoded data like a file import", () => {
     const invalid = compressToEncodedURIComponent(JSON.stringify({ subjects: "x", semesters: [] }));
     expect(() => decodeTransferPayload(invalid)).toThrow("'subjects'");
+  });
+
+  it("checks values in decoded data, not just types", () => {
+    const tampered = compressToEncodedURIComponent(
+      JSON.stringify({ subjects: [{ id: "1", code: "X", title: "Y", grade: 0.1, units: 3 }], semesters: [] }),
+    );
+    expect(() => decodeTransferPayload(tampered)).toThrow("Subject 1 has an invalid grade.");
   });
 
   it("defaults autosave for payloads that omit it", () => {

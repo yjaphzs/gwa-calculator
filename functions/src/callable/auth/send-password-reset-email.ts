@@ -18,6 +18,8 @@ interface SendPasswordResetEmailData {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** RFC 5321's limit, the same cap as the app's email fields. */
+const MAX_EMAIL_LENGTH = 254;
 
 /**
  * Public callable (used from /forgot-password while signed out). Generates a
@@ -33,8 +35,11 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const sendPasswordResetEmail = onCall<SendPasswordResetEmailData>(
   callableOptions,
   async (request) => {
-    const email = (request.data?.email ?? "").trim().toLowerCase();
-    if (!email || !EMAIL_REGEX.test(email)) {
+    // Checked before calling string methods: a non-string used to crash into
+    // an `internal` error instead of a clear `invalid-argument`.
+    const raw: unknown = request.data?.email;
+    const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+    if (!email || email.length > MAX_EMAIL_LENGTH || !EMAIL_REGEX.test(email)) {
       throw new HttpsError(
         "invalid-argument",
         "A valid email address is required.",

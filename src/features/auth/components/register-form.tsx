@@ -17,7 +17,9 @@ import { FormRootError } from "@/features/auth/components/shared/form-root-error
 import { GoogleSignInButton } from "@/features/auth/components/shared/google-sign-in-button";
 import { useRedirectParam } from "@/features/auth/hooks/use-redirect-param";
 import { withRedirect } from "@/features/auth/lib/redirect";
+import { emailField, newPasswordField } from "@/features/auth/lib/auth-schemas";
 import { TermsConsentField } from "@/features/auth/components/shared/terms-consent-field";
+import { MAX_LENGTH } from "@/config/limits";
 import { signInWithGoogle, signUp } from "@/lib/firebase/auth";
 import { deliverVerificationEmail } from "@/lib/firebase/email-delivery";
 import { getAuthErrorMessage } from "@/lib/firebase/errors";
@@ -26,8 +28,8 @@ const TERMS_MESSAGE = "You must agree to the Privacy Policy and Terms to continu
 
 const registerSchema = z
   .object({
-    email: z.string().min(1, "Email is required.").email("Enter a valid email address."),
-    password: z.string().min(6, "Use at least 6 characters."),
+    email: emailField,
+    password: newPasswordField,
     confirmPassword: z.string().min(1, "Please confirm your password."),
     acceptTerms: z.boolean().refine((v) => v, { message: TERMS_MESSAGE }),
   })
@@ -97,6 +99,7 @@ export function RegisterForm() {
             placeholder="email@example.com"
             aria-invalid={!!errors.email}
             autoComplete="email"
+            maxLength={MAX_LENGTH.email}
             disabled={busy}
             {...register("email")}
           />

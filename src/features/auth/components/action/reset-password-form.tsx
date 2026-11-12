@@ -11,12 +11,13 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { AuthFormHeader } from "@/features/auth/components/shared/auth-form-header";
 import { FormRootError } from "@/features/auth/components/shared/form-root-error";
+import { newPasswordField } from "@/features/auth/lib/auth-schemas";
 import { auth } from "@/lib/firebase/client";
 import { getAuthErrorMessage } from "@/lib/firebase/errors";
 
 const resetSchema = z
   .object({
-    password: z.string().min(6, "Use at least 6 characters."),
+    password: newPasswordField,
     confirmPassword: z.string().min(1, "Please confirm your password."),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -66,7 +67,7 @@ export function ResetPasswordForm({ email, oobCode, onDone }: ResetPasswordFormP
           <FieldLabel htmlFor="reset-password">New password</FieldLabel>
           <PasswordInput
             id="reset-password"
-            autoComplete="new-password"
+            autoComplete="new-password"
             aria-invalid={!!errors.password}
             disabled={isSubmitting}
             {...register("password")}
@@ -78,7 +79,7 @@ export function ResetPasswordForm({ email, oobCode, onDone }: ResetPasswordFormP
           <FieldLabel htmlFor="reset-confirm">Confirm password</FieldLabel>
           <PasswordInput
             id="reset-confirm"
-            autoComplete="new-password"
+            autoComplete="new-password"
             aria-invalid={!!errors.confirmPassword}
             disabled={isSubmitting}
             {...register("confirmPassword")}

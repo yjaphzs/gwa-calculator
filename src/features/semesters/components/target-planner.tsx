@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { LATIN_HONOR_BANDS, computeGwa } from "@/lib/academic";
 import { requiredTermGwa, type TermTarget } from "@/lib/gwa-insights";
+import { typingDigits } from "@/lib/sanitize";
 import type { Semester } from "@/types";
 
 const TARGETS = LATIN_HONOR_BANDS.map((band) => ({
@@ -42,7 +43,7 @@ export function TargetPlanner({ semesters }: { semesters: Semester[] }) {
   if (gwa === null) return null;
 
   const nextUnits = Number(units);
-  const valid = Number.isFinite(nextUnits) && nextUnits >= 1 && nextUnits <= 40;
+  const valid = Number.isInteger(nextUnits) && nextUnits >= 1 && nextUnits <= 40;
   const message = valid
     ? describe(requiredTermGwa(subjects, Number(target), nextUnits), target)
     : "Enter between 1 and 40 units for next semester.";
@@ -75,18 +76,20 @@ export function TargetPlanner({ semesters }: { semesters: Semester[] }) {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="planner-units">Units next semester</Label>
+          {/* Text, not number: a number box still takes "e", "+", "-" and extra dots. */}
           <Input
             id="planner-units"
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={1}
-            max={40}
+            autoComplete="off"
             value={units}
-            onChange={(e) => setUnits(e.target.value)}
+            aria-invalid={!valid}
+            aria-describedby="planner-result"
+            onChange={(e) => setUnits(typingDigits(e.target.value, 2))}
           />
         </div>
       </div>
-      <p aria-live="polite" className="mt-3 rounded-md bg-muted/50 p-3 text-sm">
+      <p id="planner-result" aria-live="polite" className="mt-3 rounded-md bg-muted/50 p-3 text-sm">
         {message}
       </p>
     </section>

@@ -10,6 +10,7 @@ describe("barkada input checks", () => {
     expect(() => parseNickname("")).toThrow(/1–24/);
     expect(() => parseNickname("x".repeat(25))).toThrow(/1–24/);
     expect(() => parseName(42)).toThrow();
+    expect(parseName("<b>Block​ A</b>")).toBe("bBlock A/b");
   });
 
   it("forgives case, spaces and dashes in codes, but not look-alikes", () => {

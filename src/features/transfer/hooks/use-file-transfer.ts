@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { parseCalculatorImport } from "@/features/transfer/lib/calculator-io";
-import { downloadJson, pickJsonFile } from "@/features/transfer/lib/file-io";
+import { downloadJson, pickJsonFile, readJsonFile } from "@/features/transfer/lib/file-io";
 import type { CalculatorState } from "@/types";
 
 const EXPORT_FILENAME = "gwa-calculator-export.json";
@@ -32,7 +32,7 @@ export function useFileTransfer({ state, replaceAll }: Options) {
   const handleImport = useCallback(() => {
     pickJsonFile(async (file) => {
       try {
-        replaceAll(parseCalculatorImport(JSON.parse(await file.text())));
+        replaceAll(parseCalculatorImport(await readJsonFile(file)));
         toast.success("Imported data successfully!");
       } catch (error: any) {
         toast.error(`Failed to import data: ${error?.message ?? "Unknown error"}`);

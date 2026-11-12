@@ -12,12 +12,20 @@ import {
   SEMESTER_TERMS,
   generateSchoolYears,
   isDuplicateTerm,
+  isSchoolYear,
+  isSemesterTerm,
 } from "@/features/semesters/lib/semesters";
 import type { Semester, Subject } from "@/types";
 
+// The year is checked by shape, not against the picker's list: a semester
+// saved years ago keeps a school year the list no longer offers.
 const semesterFormSchema = z.object({
-  semester: z.string({ message: "Semester is required." }),
-  schoolYear: z.string({ message: "School Year is required." }),
+  semester: z
+    .string({ message: "Semester is required." })
+    .refine(isSemesterTerm, "Choose a semester from the list."),
+  schoolYear: z
+    .string({ message: "School Year is required." })
+    .refine(isSchoolYear, "Choose a school year from the list."),
 });
 
 export type SemesterValues = z.infer<typeof semesterFormSchema>;

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MAX_LENGTH } from "@/config/limits";
 import { parseInviteCode } from "@/features/barkada/lib/invite";
 
 /** "Have a code?": paste an invite link or type the 8-character code. */
@@ -33,6 +34,7 @@ export function JoinCodeForm({ onJoin }: { onJoin: (code: string) => void }) {
           value={value}
           placeholder="K7P2-QX9M or an invite link"
           autoComplete="off"
+          maxLength={MAX_LENGTH.joinCode}
           aria-invalid={error}
           aria-describedby={error ? "barkada-code-error" : undefined}
           className="max-md:h-10"

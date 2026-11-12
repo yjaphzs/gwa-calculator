@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { MAX_LENGTH } from "@/config/limits";
 import { getSchoolById } from "@/config/schools";
 import { SchoolCombobox } from "@/features/leaderboard/components/school-combobox";
 import { refreshLeaderboardStanding } from "@/lib/firebase/callable";
 import { getCallableErrorMessage } from "@/lib/firebase/errors";
 import { updateUserProfile } from "@/lib/firebase/firestore";
+import { cleanText, typingText } from "@/lib/sanitize";
 import type { UserProfile } from "@/types";
 
 interface SchoolProgramFieldProps {
@@ -33,8 +35,9 @@ export function SchoolProgramField({ uid, profile, optIn }: SchoolProgramFieldPr
     setProgram(profile?.program ?? "");
   }, [profile?.schoolId, profile?.program]);
 
+  const cleanProgram = cleanText(program, MAX_LENGTH.program);
   const unchanged =
-    schoolId === (profile?.schoolId ?? null) && program.trim() === (profile?.program ?? "");
+    schoolId === (profile?.schoolId ?? null) && cleanProgram === (profile?.program ?? "");
 
   async function handleSave() {
     const school = getSchoolById(schoolId);
@@ -45,7 +48,7 @@ export function SchoolProgramField({ uid, profile, optIn }: SchoolProgramFieldPr
         schoolId: school.id,
         schoolName: school.name,
         schoolType: school.type,
-        program: program.trim() || null,
+        program: cleanProgram || null,
       });
       if (optIn) await refreshLeaderboardStanding();
       toast.success("School saved.");
@@ -75,7 +78,8 @@ export function SchoolProgramField({ uid, profile, optIn }: SchoolProgramFieldPr
           <Input
             id="program"
             value={program}
-            onChange={(e) => setProgram(e.target.value)}
+            onChange={(e) => setProgram(typingText(e.target.value, MAX_LENGTH.program))}
+            maxLength={MAX_LENGTH.program}
             placeholder="e.g. College of Engineering"
             disabled={saving}
           />
