@@ -1,5 +1,6 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 
+import { IMPORT_LIMITS } from "@/config/limits";
 import { parseCalculatorImport } from "@/features/transfer/lib/calculator-io";
 import type { CalculatorState } from "@/types";
 
@@ -34,19 +35,21 @@ export function encodeTransferFrames(state: CalculatorState, chunkSize = QR_CHUN
   return { frames, compressedLength: compressed.length };
 }
 
-/** Parse one scanned QR payload, or null when it isn't one of ours. */
+/**
+ * Parse one scanned QR payload, or null when it isn't one of ours. A chunk
+ * needs 1 ≤ index ≤ total ≤ 500, so a crafted code can't make the receiver
+ * wait for chunks that never come or assemble a huge payload.
+ */
 export function parseTransferFrame(text: string): TransferFrame | null {
   if (text.startsWith(SINGLE_PREFIX)) {
     return { kind: "single", data: text.slice(SINGLE_PREFIX.length) };
   }
   const match = text.match(CHUNK_PATTERN);
   if (!match) return null;
-  return {
-    kind: "chunk",
-    index: parseInt(match[1], 10),
-    total: parseInt(match[2], 10),
-    data: match[3],
-  };
+  const index = parseInt(match[1], 10);
+  const total = parseInt(match[2], 10);
+  if (index < 1 || index > total || total > IMPORT_LIMITS.qrFrames) return null;
+  return { kind: "chunk", index, total, data: match[3] };
 }
 
 /** Join received chunks (keyed by 1-based index) back into the compressed payload. */

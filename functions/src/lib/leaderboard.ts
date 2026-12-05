@@ -12,6 +12,8 @@ import {
   LEADERBOARD_MIN_UNITS,
   LEADERBOARD_SEMESTER_MIN_UNITS,
 } from "./academic";
+import { cleanText } from "./clean-text";
+import { wellFormedSemesters } from "./gwa-input";
 import { rebuildSchoolBoards, schoolsOfHandle } from "./leaderboard-board";
 import { normalizeTerm } from "./term";
 
@@ -20,18 +22,11 @@ const HANDLE_REGISTRY = "leaderboardHandles";
 const SUMMARY_COLLECTION = "leaderboard";
 const SEMESTER_COLLECTION = "leaderboardSemesters";
 
-interface Subject {
-  grade: number;
-  units: number;
-  excluded?: boolean;
-  mark?: string | null;
-}
-
-interface Semester {
-  schoolYear?: string;
-  semester?: string;
-  subjects?: Subject[];
-}
+// Caps for the profile text published on the boards; the Firestore rules allow
+// the same (school name 200, program 100, display name 100).
+const MAX_SCHOOL_NAME = 200;
+const MAX_PROGRAM = 100;
+const MAX_DISPLAY_NAME = 100;
 
 /**
  * Reserves a unique anonymous handle (e.g. "anonymous2421") in the server-only
@@ -121,13 +116,13 @@ export async function publishLeaderboardEntry(
     );
   }
 
+  // Only well-formed subjects count, so a modified client can't publish an
+  // impossible GWA (see gwa-input.ts).
   const stateSnap = await db.doc(`users/${uid}/calculator/state`).get();
-  const semesters: Semester[] = stateSnap.exists
-    ? (stateSnap.data()?.semesters ?? [])
-    : [];
-  const allSubjects: Subject[] = semesters.flatMap((s) =>
-    Array.isArray(s.subjects) ? s.subjects : [],
+  const semesters = wellFormedSemesters(
+    stateSnap.exists ? stateSnap.data()?.semesters : [],
   );
+  const allSubjects = semesters.flatMap((s) => s.subjects);
   const { gwa, totalUnits } = computeGwa(allSubjects);
 
   // Evaluate each saved semester: count the non-empty ones (for the overall
@@ -140,14 +135,10 @@ export async function publishLeaderboardEntry(
   }[] = [];
   let nonEmptySemesters = 0;
   for (const sem of semesters) {
-    const subs = Array.isArray(sem.subjects) ? sem.subjects : [];
-    const { gwa: sGwa, totalUnits: sUnits } = computeGwa(subs);
+    const { gwa: sGwa, totalUnits: sUnits } = computeGwa(sem.subjects);
     if (sUnits > 0) nonEmptySemesters++;
     if (sGwa === null || sUnits < LEADERBOARD_SEMESTER_MIN_UNITS) continue;
-    const term = normalizeTerm(
-      String(sem.schoolYear ?? ""),
-      String(sem.semester ?? ""),
-    );
+    const term = normalizeTerm(sem.schoolYear, sem.semester);
     semesterCandidates.push({
       termKey: term.key,
       termLabel: term.label,
@@ -182,21 +173,17 @@ export async function publishLeaderboardEntry(
   const previousSchools = existingHandle ? await schoolsOfHandle(handle) : new Set<string>();
 
   // Shared identity projection — never leaks uid/email; respects anonymity.
+  // Profile text is written by the client, so it's cleaned and capped before
+  // other students see it.
   const identity = {
     handle,
     schoolId,
-    schoolName:
-      typeof profile.schoolName === "string" ? profile.schoolName : schoolId,
+    schoolName: cleanText(profile.schoolName, MAX_SCHOOL_NAME) || schoolId,
     schoolType: profile.schoolType === "university" ? "university" : "college",
-    program:
-      typeof profile.program === "string" && profile.program.trim()
-        ? profile.program.trim()
-        : null,
+    program: cleanText(profile.program, MAX_PROGRAM) || null,
     displayName: opts.isAnonymous
       ? null
-      : typeof profile.displayName === "string"
-        ? profile.displayName
-        : null,
+      : cleanText(profile.displayName, MAX_DISPLAY_NAME) || null,
     photoURL: opts.isAnonymous
       ? null
       : typeof profile.photoURL === "string"

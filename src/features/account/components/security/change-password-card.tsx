@@ -16,13 +16,15 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
+import { newPasswordField } from "@/features/auth/lib/auth-schemas";
 import { changePassword, reauthenticate, type User } from "@/lib/firebase/auth";
 import { getAuthErrorMessage } from "@/lib/firebase/errors";
 
+// The current password has no cap, so an older, longer one still works.
 const passwordSchema = z
   .object({
     currentPassword: z.string().min(1, "Enter your current password."),
-    newPassword: z.string().min(6, "Use at least 6 characters."),
+    newPassword: newPasswordField,
     confirmPassword: z.string().min(1, "Please confirm your new password."),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
@@ -38,15 +40,17 @@ interface PasswordFieldProps {
   error?: RHFFieldError;
   disabled: boolean;
   registration: UseFormRegisterReturn;
+  maxLength?: number;
 }
 
-function PasswordField({ id, label, autoComplete, error, disabled, registration }: PasswordFieldProps) {
+function PasswordField({ id, label, autoComplete, error, disabled, registration, maxLength }: PasswordFieldProps) {
   return (
     <Field data-invalid={!!error}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <PasswordInput
         id={id}
         autoComplete={autoComplete}
+        maxLength={maxLength}
         aria-invalid={!!error}
         disabled={disabled}
         {...registration}
@@ -99,7 +103,7 @@ export function ChangePasswordCard({ user }: { user: User }) {
             autoComplete="new-password"
             error={errors.newPassword}
             disabled={isSubmitting}
-            registration={register("newPassword")}
+            registration={register("newPassword")}
           />
           <PasswordField
             id="confirm-new-password"
@@ -107,7 +111,7 @@ export function ChangePasswordCard({ user }: { user: User }) {
             autoComplete="new-password"
             error={errors.confirmPassword}
             disabled={isSubmitting}
-            registration={register("confirmPassword")}
+            registration={register("confirmPassword")}
           />
 
           {errors.root && (

@@ -1,6 +1,8 @@
 import { doc, getDoc, serverTimestamp, setDoc, type DocumentReference } from 'firebase/firestore';
 import { db } from '../client';
 import type { User } from '../auth';
+import { MAX_LENGTH } from '@/config/limits';
+import { cleanText } from '@/lib/sanitize';
 import type { UserProfile } from '@/types';
 
 export function userProfileRef(uid: string): DocumentReference {
@@ -23,9 +25,11 @@ export async function ensureUserProfile(user: User): Promise<void> {
   const snap = await getDoc(ref);
   if (snap.exists()) return;
 
+  // A Google name can be long or carry invisible characters; clean and cap it
+  // first so the Firestore rules (which cap displayName) never block sign-in.
   await setDoc(ref, {
     email: user.email ?? '',
-    displayName: user.displayName ?? null,
+    displayName: cleanText(user.displayName ?? '', MAX_LENGTH.displayName) || null,
     photoURL: user.photoURL ?? null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),

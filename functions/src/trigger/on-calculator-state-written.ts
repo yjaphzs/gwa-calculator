@@ -5,6 +5,7 @@ import { logger } from "firebase-functions/v2";
 
 import { REGION } from "../config";
 import { syncBarkadaEntries } from "../lib/barkada/sync";
+import { wellFormedSemesters } from "../lib/gwa-input";
 import {
   deletePublicEntries,
   publishLeaderboardEntry,
@@ -33,8 +34,10 @@ export const onCalculatorStateWritten = onDocumentWritten(
 
     const uid = event.params.uid;
     await Promise.all([
+      // publishLeaderboardEntry re-reads the state and checks it the same way.
       republishLeaderboard(uid),
-      syncBarkadaEntries(uid, after.semesters ?? []).catch((err) =>
+      // Only well-formed subjects count (gwa-input.ts): the client wrote this doc.
+      syncBarkadaEntries(uid, wellFormedSemesters(after.semesters)).catch((err) =>
         logger.error("[onCalculatorStateWritten] barkada sync failed", { uid, err }),
       ),
     ]);

@@ -26,6 +26,52 @@ service cloud.firestore {
       return !('appearance' in data) || data.appearance == null || isValidAppearance(data.appearance);
     }
 
+    // The keys a write adds, removes, or changes. Rules below check only these,
+    // so a document saved before a check existed is never locked out.
+    function changedKeys() {
+      return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys();
+    }
+
+    // Null, or a string of at most `max` characters.
+    function isOptionalText(value, max) {
+      return value == null || (value is string && value.size() <= max);
+    }
+
+    // The profile fields the app writes (lib/firebase/firestore/profile.ts),
+    // each with its type and size. Caps match src/config/limits.ts, with room
+    // for older values (the app caps a display name at 50).
+    function isValidProfileWrite() {
+      let data = request.resource.data;
+      let keys = changedKeys();
+      return keys.hasOnly(['email', 'displayName', 'photoURL', 'schoolId', 'schoolName',
+                           'schoolType', 'program', 'appearance', 'createdAt', 'updatedAt'])
+        && (!('email' in keys) || (data.email is string && data.email.size() <= 254))
+        && (!('displayName' in keys) || isOptionalText(data.displayName, 100))
+        && (!('photoURL' in keys) || isOptionalText(data.photoURL, 2048))
+        && (!('schoolId' in keys) || data.schoolId == null
+            || (data.schoolId is string && data.schoolId.matches('^[a-z0-9-]{1,120}$')))
+        && (!('schoolName' in keys) || isOptionalText(data.schoolName, 200))
+        && (!('schoolType' in keys) || data.schoolType == null || data.schoolType in ['university', 'college'])
+        && (!('program' in keys) || isOptionalText(data.program, 100))
+        && (!('appearance' in keys) || hasValidAppearance(data))
+        && (!('createdAt' in keys) || data.createdAt is timestamp)
+        && (!('updatedAt' in keys) || data.updatedAt is timestamp);
+    }
+
+    // The synced calculator state: only its own keys, lists for the lists
+    // (capped like the app's import), and a boolean autosave. Rules can't loop
+    // over list items, so each subject is checked by the app and, before
+    // anything is published, by the Cloud Functions (functions/src/lib/gwa-input.ts).
+    function isValidCalculatorWrite() {
+      let data = request.resource.data;
+      let keys = changedKeys();
+      return keys.hasOnly(['subjects', 'semesters', 'autosave', 'updatedAt'])
+        && (!('subjects' in keys) || (data.subjects is list && data.subjects.size() <= 500))
+        && (!('semesters' in keys) || (data.semesters is list && data.semesters.size() <= 100))
+        && (!('autosave' in keys) || data.autosave is bool)
+        && (!('updatedAt' in keys) || data.updatedAt is timestamp);
+    }
+
     // ── Users ──────────────────────────────────────────────────────────────
     // One document per account holding the public profile (email, display
     // name, photo URL). A user may only ever touch their own document.
@@ -33,8 +79,8 @@ service cloud.firestore {
       allow read: if isOwner(userId);
       allow create: if isOwner(userId)
                     && request.resource.data.keys().hasAll(['email', 'createdAt'])
-                    && hasValidAppearance(request.resource.data);
-      allow update: if isOwner(userId) && hasValidAppearance(request.resource.data);
+                    && isValidProfileWrite();
+      allow update: if isOwner(userId) && isValidProfileWrite();
       // Account deletion goes through the `deleteAccount` Cloud Function, which
       // uses the Admin SDK and bypasses these rules. Clients cannot self-delete
       // their profile doc directly (keeps cleanup atomic across Auth/Storage).
@@ -44,7 +90,8 @@ service cloud.firestore {
       // as a subcollection (one doc, `calculator/state`) so the profile doc
       // stays small and the snapshot listener only watches what it needs.
       match /calculator/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && docId == 'state' && isValidCalculatorWrite();
       }
 
       // Private leaderboard settings (opt-in flag + assigned handle). The owner

@@ -5,6 +5,8 @@ import {
   formatTermLabel,
   generateSchoolYears,
   isDuplicateTerm,
+  isSchoolYear,
+  isSemesterTerm,
   removeSemesterSubject,
   replaceSemesterSubject,
   restoreSemesterSubject,
@@ -58,6 +60,24 @@ describe("generateSchoolYears", () => {
       "2025-2026",
       "2024-2025",
     ]);
+  });
+});
+
+describe("isSemesterTerm / isSchoolYear", () => {
+  it("accepts only the picker's terms", () => {
+    expect(isSemesterTerm("First")).toBe(true);
+    expect(isSemesterTerm("Third")).toBe(true);
+    expect(isSemesterTerm("Fourth")).toBe(false);
+    expect(isSemesterTerm("first")).toBe(false);
+  });
+
+  it("accepts consecutive YYYY-YYYY years, including old ones", () => {
+    expect(isSchoolYear("2025-2026")).toBe(true);
+    expect(isSchoolYear("2009-2010")).toBe(true);
+    expect(isSchoolYear("2025-2027")).toBe(false);
+    expect(isSchoolYear("2025-26")).toBe(false);
+    expect(isSchoolYear(" 2025-2026")).toBe(false);
+    expect(isSchoolYear("<b>2025-2026")).toBe(false);
   });
 });
 

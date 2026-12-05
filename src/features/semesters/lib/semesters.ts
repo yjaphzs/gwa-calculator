@@ -59,6 +59,17 @@ export function generateSchoolYears(count: number, now = new Date()): string[] {
   });
 }
 
+/** One of the terms the semester picker offers. */
+export function isSemesterTerm(value: string): boolean {
+  return (SEMESTER_TERMS as readonly string[]).includes(value);
+}
+
+/** "YYYY-YYYY" with consecutive years, like the picker's; any year, so older semesters still save. */
+export function isSchoolYear(value: string): boolean {
+  const match = /^(\d{4})-(\d{4})$/.exec(value);
+  return !!match && Number(match[2]) === Number(match[1]) + 1;
+}
+
 /** Replace one subject (matched by id) inside one saved semester; everything else is untouched. */
 export function replaceSemesterSubject(
   semesters: Semester[],

@@ -186,6 +186,10 @@ sync.**
 
 - [firestore.rules](firestore.rules) is **deny-by-default**: users can only read and write their
   own subtree.
+- The rules check only the keys a write changes (`changedKeys()`), so older documents never get
+  locked out. The profile accepts only the keys above, each with a type and size; the calculator
+  doc must be `state`, with lists for `subjects` (≤ 500) and `semesters` (≤ 100) and a boolean
+  `autosave`. **A new profile or calculator key must be added to the rules too.**
 - Clients cannot delete a profile. Deletion goes through the `deleteAccount` Cloud Function.
 
 ### Cloud Functions (`functions/`)
@@ -203,7 +207,11 @@ sync.**
   email instead. Send verification/reset emails through those helpers, not the raw callables.
 - **Trigger:** `onCalculatorStateWritten` republishes leaderboard entries and recomputes the
   user's barkada entries, only when saved semesters change.
-- **Tests:** pure helpers (`lib/barkada/*.test.ts`) run with the root `npm test`;
+- **Stored data is client-written:** semesters pass through `lib/gwa-input.ts`
+  (`wellFormedSemesters`: grade 1–5, units above 0 and at most 10, known marks) before any GWA
+  is published, and profile text through `lib/clean-text.ts` with caps.
+- **Tests:** pure helpers (`lib/barkada/*.test.ts`, `lib/gwa-input.test.ts`,
+  `lib/clean-text.test.ts`) run with the root `npm test`;
   `functions/tsconfig.json` leaves test files out of the build. CI installs only the root
   packages, so a tested module must not import `firebase-admin` or `firebase-functions` at
   runtime (`import type` is fine). Keep Firebase code in separate files, like
@@ -216,7 +224,12 @@ sync.**
 - **QR transfer:** `features/transfer/`. The frame codec and validation are in
   `lib/qr-frames.ts`, and received data is validated like a file import.
 - **Import/Export:** `features/transfer/hooks/use-file-transfer.ts`, with validation in
-  `lib/calculator-io.ts`.
+  `lib/calculator-io.ts` and per-item checks in `lib/import-items.ts` (errors name the subject
+  or semester).
+- **Input cleaning:** `src/lib/sanitize.ts` (`typingText` on change, `cleanText` on submit and
+  import, `typingDigits` for number boxes) with every max length in `src/config/limits.ts`.
+  Text is cleaned, not rejected: accents and emoji stay; control, invisible and bidi characters
+  and `<` `>` go.
 - **Profile photo:** cropped and compressed client-side, stored in Cloud Storage
   (`storage.rules`).
 - **Color schemes:** `features/appearance/`. Presets (Amber default, Pink, Red, Green, Teal,

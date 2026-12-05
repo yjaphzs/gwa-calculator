@@ -23,6 +23,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2.8.1",
+    date: "November 12, 2026",
+    title: "Cleaner, safer data",
+    changes: [
+      { type: "improved", text: "Names, subjects, and captions tidy themselves up: extra spaces and hidden characters are removed, and each field has a sensible length limit." },
+      { type: "improved", text: "Importing a backup or a QR transfer now checks every grade, unit, and term, and tells you which subject or semester needs fixing." },
+      { type: "fixed", text: "The units box in Plan your next semester takes whole numbers only, so letters and symbols can't slip in." },
+      { type: "fixed", text: "A space before or after your email no longer stops you from signing in." },
+      { type: "fixed", text: "The leaderboard and barkadas only count grades from 1.00 to 5.00 and up to 10 units per subject." },
+    ],
+  },
+  {
     version: "2.8.0",
     date: "November 2, 2026",
     title: "Barkada challenge",

@@ -1,51 +1,59 @@
-import { SUBJECT_MARKS } from "@/lib/academic";
+import { IMPORT_LIMITS } from "@/config/limits";
+import {
+  assertUniqueIds,
+  isRecord,
+  parseSemester,
+  parseSubject,
+} from "@/features/transfer/lib/import-items";
 import type { CalculatorState, Semester, Subject } from "@/types";
 
-const MARKS = new Set<string>(SUBJECT_MARKS.map((m) => m.value));
-
-export function isValidSubject(subject: any): subject is Subject {
-  return (
-    !!subject &&
-    typeof subject.id === "string" &&
-    typeof subject.code === "string" &&
-    typeof subject.title === "string" &&
-    typeof subject.grade === "number" &&
-    typeof subject.units === "number" &&
-    (subject.excluded === undefined || typeof subject.excluded === "boolean") &&
-    (subject.mark === undefined || MARKS.has(subject.mark))
-  );
+function passes(check: () => unknown): boolean {
+  try {
+    check();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function isValidSemester(semester: any): semester is Semester {
-  return (
-    !!semester &&
-    typeof semester.id === "string" &&
-    typeof semester.schoolYear === "string" &&
-    typeof semester.semester === "string" &&
-    Array.isArray(semester.subjects) &&
-    semester.subjects.every(isValidSubject)
-  );
+export function isValidSubject(subject: unknown): subject is Subject {
+  return passes(() => parseSubject(subject, "Subject"));
+}
+
+export function isValidSemester(semester: unknown): semester is Semester {
+  return passes(() => parseSemester(semester, "Semester"));
 }
 
 /**
  * Validate parsed JSON from an export file (or QR payload) and normalize it to
- * a `CalculatorState`. Throws an `Error` whose message is safe to show the user.
+ * a `CalculatorState`: every subject and semester is checked and rebuilt from
+ * known keys only. Throws an `Error` whose message is safe to show the user.
  */
-export function parseCalculatorImport(data: any): CalculatorState {
-  if (!data || typeof data !== "object") {
+export function parseCalculatorImport(data: unknown): CalculatorState {
+  if (!isRecord(data)) {
     throw new Error("Invalid file structure.");
   }
-
-  if (!Array.isArray(data.subjects) || !data.subjects.every(isValidSubject)) {
+  if (!Array.isArray(data.subjects)) {
     throw new Error("Missing or invalid 'subjects' array.");
   }
-
-  if (!Array.isArray(data.semesters) || !data.semesters.every(isValidSemester)) {
+  if (!Array.isArray(data.semesters)) {
     throw new Error("Missing or invalid 'semesters' array.");
   }
+  // The same caps as the Firestore rules, so an import always syncs.
+  if (data.subjects.length > IMPORT_LIMITS.subjects) {
+    throw new Error(`The file has more than ${IMPORT_LIMITS.subjects} subjects.`);
+  }
+  if (data.semesters.length > IMPORT_LIMITS.semesters) {
+    throw new Error(`The file has more than ${IMPORT_LIMITS.semesters} semesters.`);
+  }
+
+  const subjects = data.subjects.map((s, i) => parseSubject(s, `Subject ${i + 1}`));
+  assertUniqueIds(subjects, (i) => `Subject ${i + 1}`);
+  const semesters = data.semesters.map((s, i) => parseSemester(s, `Semester ${i + 1}`));
+  assertUniqueIds(semesters, (i) => `Semester ${i + 1}`);
 
   // autosave field may be absent in older exports — default to true
   const autosave = typeof data.autosave === "boolean" ? data.autosave : true;
 
-  return { subjects: data.subjects, semesters: data.semesters, autosave };
+  return { subjects, semesters, autosave };
 }

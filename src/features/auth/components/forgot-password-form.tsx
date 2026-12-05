@@ -18,14 +18,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { MAX_LENGTH } from "@/config/limits";
 import { FormRootError } from "@/features/auth/components/shared/form-root-error";
+import { emailField } from "@/features/auth/lib/auth-schemas";
 
-const forgotSchema = z.object({
-  email: z
-    .string()
-    .min(1, "Email is required.")
-    .email("Enter a valid email address."),
-});
+const forgotSchema = z.object({ email: emailField });
 type ForgotSchema = z.infer<typeof forgotSchema>;
 
 export function ForgotPasswordForm() {
@@ -80,7 +77,8 @@ export function ForgotPasswordForm() {
   }
 
   async function onSubmit(values: ForgotSchema) {
-    const email = values.email.trim().toLowerCase();
+    // Already trimmed and lowercased by `emailField`.
+    const { email } = values;
     try {
       await deliverPasswordReset(email);
       setSubmittedEmail(email);
@@ -110,6 +108,7 @@ export function ForgotPasswordForm() {
             type="email"
             placeholder="email@example.com"
             autoComplete="email"
+            maxLength={MAX_LENGTH.email}
             aria-invalid={!!errors.email}
             disabled={isSubmitting}
             {...register("email")}

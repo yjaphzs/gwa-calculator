@@ -19,6 +19,7 @@ import { buildShareText, imageFileName } from "@/features/share/lib/share-text";
 import { downloadBlob } from "@/features/transfer/lib/file-io";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { buzz } from "@/lib/haptics";
+import { typingText } from "@/lib/sanitize";
 import type { Semester, Subject } from "@/types";
 
 const OWN_CAPTION_KEY = "gwa_share_caption";
@@ -80,10 +81,12 @@ export function useShareStudio({ open, preset, subjects, semesters, templateRef 
     buzz("tap");
   };
   // The last caption the user wrote is kept on this device for next time.
-  const startOwnCaption = () => update({ ownCaption: savedCaption });
+  // Re-cleaned on read: localStorage can be edited by hand.
+  const startOwnCaption = () =>
+    update({ ownCaption: typeof savedCaption === "string" ? typingText(savedCaption, OWN_CAPTION_MAX) : "" });
   const writeOwnCaption = (value: string) => {
     // One flowing line on the image: Enter becomes a space.
-    const next = value.replace(/\s*\n\s*/g, " ").slice(0, OWN_CAPTION_MAX);
+    const next = typingText(value.replace(/\s*\n\s*/g, " "), OWN_CAPTION_MAX);
     update({ ownCaption: next });
     setSavedCaption(next);
   };
